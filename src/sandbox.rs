@@ -152,7 +152,7 @@ pub fn restrict_thread(downloader: &DashDownloader) -> Result<(), DashMpdError> 
             rw_dirs.push(runtime_string);
         }
     }
-    if let Some(output_path) = downloader.output_path.clone() {
+    if let Some(output_path) = &downloader.output_path {
         let os_str = output_path.as_os_str().to_string_lossy();
         rw_dirs.push(String::from(os_str));
     }

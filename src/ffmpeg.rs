@@ -170,7 +170,7 @@ pub async fn mux_multiaudio_video_ffmpeg(
         info!("  Running ffmpeg {}", args.join(" "));
     }
     let ffmpeg = Command::new(&downloader.ffmpeg_location)
-        .args(args.clone())
+        .args(&args)
         .output()
         .map_err(|e| DashMpdError::Io(e, String::from("spawning ffmpeg subprocess")))?;
     let msg = partial_process_output(&ffmpeg.stdout);
