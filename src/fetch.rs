@@ -1665,7 +1665,7 @@ fn print_available_subtitles_representation(r: &Representation, a: &AdaptationSe
         .map_or_else(|| String::from(""),
                      |r| r.value.as_ref().map_or_else(|| String::from(""), |v| format!(" role={v}")));
     let label = a.Label.first()
-        .map_or_else(|| String::from(""), |l| format!(" label={}", l.clone().content));
+        .map_or_else(|| String::from(""), |l| format!(" label={}", l.content));
     info!("  subs {stype:>18} | {lang:>10} |{role}{label}");
 }
 
@@ -2053,7 +2053,7 @@ async fn apply_xslt_stylesheets_xsltproc(
             .map_err(|e| DashMpdError::Io(e, String::from("spawning xsltproc")))?;
         if !xsltproc.status.success() {
             let msg = format!("xsltproc returned {}", xsltproc.status);
-            let out = partial_process_output(&xsltproc.stderr).clone();
+            let out = partial_process_output(&xsltproc.stderr);
             return Err(DashMpdError::Io(std::io::Error::other(msg), out));
         }
         if env::var("DASHMPD_PERSIST_FILES").is_err() {
@@ -2151,7 +2151,7 @@ async fn resolve_xlink_references(
                     merged
                 };
                 let client = downloader.http_client.as_ref().unwrap();
-                trace!("Fetching XLinked element {}", xlink_url.clone());
+                trace!("Fetching XLinked element {xlink_url}");
                 let mut req = client.get(xlink_url.clone())
                     .header("Accept", "application/dash+xml,video/vnd.mpeg.dash.mpd")
                     .header("Accept-Language", "en-US,en")
@@ -2316,7 +2316,7 @@ async fn do_segmentbase_indexrange(
         if let Some(ir) = &sb.indexRange {
             // Fetch the octet slice corresponding to the (sidx) index.
             let (s, e) = parse_range(ir)?;
-            trace!("Fetching sidx for {}", base_url.clone());
+            trace!("Fetching sidx for {}", base_url);
             let mut req = downloader.http_client.as_ref()
                 .unwrap()
                 .get(base_url.clone())
@@ -2409,7 +2409,7 @@ async fn do_segmentbase_indexrange(
         // HTTP Range requests, just download the whole segment as a single chunk. This is
         // likely to be a large HTTP request (for instance, the full video content as a
         // single MP4 file), so we increase our network request timeout.
-        trace!("Falling back to retrieving full SegmentBase for {}", base_url.clone());
+        trace!("Falling back to retrieving full SegmentBase for {}", base_url);
         let mf = MediaFragmentBuilder::new(period_counter, base_url.clone())
             .with_timeout(Duration::new(10_000, 0))
             .build();
@@ -3873,7 +3873,7 @@ async fn fetch_fragment(
     progress_percent: u32) -> Result<File, DashMpdError>
 {
     let send_request = || async {
-        trace!("send_request {}", frag.url.clone());
+        trace!("send_request {}", frag.url);
         // Don't use only "audio/*" or "video/*" in Accept header because some web servers (eg.
         // media.axprod.net) are misconfigured and reject requests for valid audio content (eg .m4s)
         let mut req = downloader.http_client.as_ref().unwrap()
