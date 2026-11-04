@@ -656,10 +656,10 @@ async fn test_subtitles_cea608() {
                "-y",  // overwrite output file if it exists
                "-nostdin",
                "-f", "lavfi",
+               "-sub_charenc", "UTF-8",
                "-i", &format!("movie={}[out+subcc]", &out_path.to_string_lossy()),
                "-map", "0:s:0",
                "-c:s", "srt",
-               "-sub_charenc", "UTF-8",
                &caption_path.to_string_lossy()])
         .output()
         .expect("spawning ffmpeg");
