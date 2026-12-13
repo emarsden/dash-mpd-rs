@@ -5,6 +5,11 @@
 //    cargo test --test concat -- --show-output
 
 
+// All the tests using manifests under https://dash.akamaized.net/fokus/adinsertion-samples/xlink/
+// fail from 202612 because Fraunhofer disabled the website referenced by xlinked content. TODO: we
+// had a test of fallback to ffmpeg as a concat helper when mkvmerge failed, but it was using one of
+// these manifests whose media has disappeared.
+
 pub mod common;
 use std::fs;
 use std::env;
@@ -17,14 +22,15 @@ use common::{check_file_size_approx, check_media_duration, setup_logging};
 
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
-async fn test_concat_noaudio_ffmpeg() {
+async fn test_concat_3periods_ffmpeg() {
     setup_logging();
     if env::var("CI").is_ok() {
         return;
     }
-    let mpd_url = "https://dash.akamaized.net/fokus/adinsertion-samples/xlink/twoperiodsOR.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
-    let out = tmpd.path().join("concat-noaudio-ffmpeg.mp4");
+    let mpd_url = "https://dash.akamaized.net/dashif/ad-insertion-testcase1/real/ad-insertion-testcase1.mpd";
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out = tmpd.path().join("concat-3periods-ffmpeg.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
         .sandbox(true)
@@ -33,7 +39,7 @@ async fn test_concat_noaudio_ffmpeg() {
         .unwrap();
     let format = FileFormat::from_file(&out).unwrap();
     assert_eq!(format, FileFormat::Mpeg4Part14Video);
-    check_file_size_approx(&out, 5_781_840);
+    check_file_size_approx(&out, 3_604_442);
     let meta = ffprobe(out).unwrap();
     assert_eq!(meta.streams.len(), 2);
     let audio = meta.streams.iter()
@@ -48,20 +54,20 @@ async fn test_concat_noaudio_ffmpeg() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
-async fn test_concat_noaudio_ffmpegdemuxer() {
+async fn test_concat_3periods_ffmpegdemuxer() {
     setup_logging();
     if env::var("CI").is_ok() {
         return;
     }
-    let mpd_url = "https://dash.akamaized.net/fokus/adinsertion-samples/xlink/twoperiodsOR.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
-    let out = tmpd.path().join("concat-noaudio-ffmpegdemuxer.mp4");
+    let mpd_url = "https://dash.akamaized.net/dashif/ad-insertion-testcase1/real/ad-insertion-testcase1.mpd";
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out = tmpd.path().join("concat-3periods-ffmpegdemuxer.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
         .sandbox(true)
@@ -70,7 +76,7 @@ async fn test_concat_noaudio_ffmpegdemuxer() {
         .unwrap();
     let format = FileFormat::from_file(&out).unwrap();
     assert_eq!(format, FileFormat::Mpeg4Part14Video);
-    check_file_size_approx(&out, 5_781_840);
+    check_file_size_approx(&out, 4_882_379);
     let meta = ffprobe(out).unwrap();
     assert_eq!(meta.streams.len(), 2);
     let audio = meta.streams.iter()
@@ -85,59 +91,35 @@ async fn test_concat_noaudio_ffmpegdemuxer() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
-// mkvmerge cannot concat this stream to MP4: failure with error message
-//   Quicktime/MP4 reader: Could not read chunk number 48/62 with size 1060 from position 15936. Aborting.
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
-#[should_panic(expected = "all concat helpers failed")]
-async fn test_concat_noaudio_mkvmerge_mp4() {
-    setup_logging();
-    if env::var("CI").is_ok() {
-        panic!("all concat helpers failed");
-    }
-    let mpd_url = "https://dash.akamaized.net/fokus/adinsertion-samples/xlink/twoperiodsOR.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
-    let out = tmpd.path().join("concat-noaudio-mkvmerge.mp4");
-    DashDownloader::new(mpd_url)
-        .worst_quality()
-        .sandbox(true)
-        .with_concat_preference("mp4", "mkvmerge")
-        .download_to(&out).await
-        .unwrap();
-    let _ = fs::remove_dir_all(tmpd);
-}
-
-// mkvmerge fails to concat. Check that the fallback to ffmpeg as a concat helper works 
-#[tokio::test]
-#[cfg(not(feature = "libav"))]
-async fn test_concat_noaudio_mkv_concat_fallback() {
+async fn test_concat_3periods_mkvmerge() {
     setup_logging();
     if env::var("CI").is_ok() {
         return;
     }
-    let mpd_url = "https://dash.akamaized.net/fokus/adinsertion-samples/xlink/twoperiodsOR.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
-    let out = tmpd.path().join("concat-noaudio-mkvmerge.mkv");
+    let mpd_url = "https://dash.akamaized.net/dashif/ad-insertion-testcase1/real/ad-insertion-testcase1.mpd";
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out = tmpd.path().join("concat-3periods-mkvmerge.mkv");
     DashDownloader::new(mpd_url)
         .worst_quality()
         .sandbox(true)
-        .with_concat_preference("mp4", "mkvmerge")
-        .with_concat_preference("mkv", "mkvmerge,ffmpeg")
+        .with_concat_preference("mkv", "mkvmerge")
         .download_to(&out).await
         .unwrap();
     let format = FileFormat::from_file(&out).unwrap();
     assert_eq!(format, FileFormat::MatroskaVideo);
-    check_file_size_approx(&out, 7_258_379);
+    check_file_size_approx(&out, 4_873_733);
     let meta = ffprobe(out).unwrap();
     assert_eq!(meta.streams.len(), 2);
     let audio = meta.streams.iter()
         .find(|s| s.codec_type.eq(&Some(String::from("audio"))))
         .expect("finding audio stream");
-    assert_eq!(audio.codec_name, Some(String::from("vorbis")));
+    assert_eq!(audio.codec_name, Some(String::from("aac")));
     let video = meta.streams.iter()
         .find(|s| s.codec_type.eq(&Some(String::from("video"))))
         .expect("finding video stream");
@@ -146,30 +128,29 @@ async fn test_concat_noaudio_mkv_concat_fallback() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
-async fn test_concat_singleases_ffmpeg() {
+async fn test_concat_xlink_ffmpeg() {
     setup_logging();
     if env::var("CI").is_ok() {
         return;
     }
-    let mpd_url = "https://dash.akamaized.net/fokus/adinsertion-samples/xlink/singleases.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
-    let out = tmpd.path().join("concat-singleases-ffmpeg.mp4");
+    let mpd_url = "https://dash.akamaized.net/dash264/TestCases/5c/nomor/4_1b.mpd";
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out = tmpd.path().join("concat-xlink-ffmpeg.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
         .sandbox(true)
         .with_concat_preference("mp4", "ffmpeg")
-        .minimum_period_duration(Duration::new(10, 0))
         .download_to(&out).await
         .unwrap();
     let format = FileFormat::from_file(&out).unwrap();
     assert_eq!(format, FileFormat::Mpeg4Part14Video);
-    check_file_size_approx(&out, 5_781_840);
+    check_file_size_approx(&out, 116_139_911);
     let meta = ffprobe(out).unwrap();
     assert_eq!(meta.streams.len(), 2);
     let audio = meta.streams.iter()
@@ -184,29 +165,30 @@ async fn test_concat_singleases_ffmpeg() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
+
+
 
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
-async fn test_concat_singleases_ffmpegdemuxer() {
+async fn test_concat_xlink_ffmpegdemuxer() {
     setup_logging();
     if env::var("CI").is_ok() {
         return;
     }
-    let mpd_url = "https://dash.akamaized.net/fokus/adinsertion-samples/xlink/singleases.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
-    let out = tmpd.path().join("concat-singleases-ffmpeg.mp4");
+    let mpd_url = "https://dash.akamaized.net/dash264/TestCases/5c/nomor/4_1b.mpd";
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out = tmpd.path().join("concat-xlink-ffmpegdemuxer.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
         .sandbox(true)
         .with_concat_preference("mp4", "ffmpegdemuxer")
-        .minimum_period_duration(Duration::new(10, 0))
         .download_to(&out).await
         .unwrap();
     let format = FileFormat::from_file(&out).unwrap();
     assert_eq!(format, FileFormat::Mpeg4Part14Video);
-    check_file_size_approx(&out, 5_781_840);
+    check_file_size_approx(&out, 89_472_271);
     let meta = ffprobe(out).unwrap();
     assert_eq!(meta.streams.len(), 2);
     let audio = meta.streams.iter()
@@ -221,34 +203,6 @@ async fn test_concat_singleases_ffmpegdemuxer() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
-}
-
-// mkvmerge is unable to concatenate these streams: fails with an error message
-//
-//   The track number 0 from the file '/tmp/.tmpkgxD7n/concat-singleases-mkvmerge-p2.mp4' can
-//   probably not be appended correctly to the track number 0 from the file
-//   '/tmp/dashmpdrsbnMoM.mkv': The codec's private data does not match. Both have the same length
-//   (41) but different content.
-#[tokio::test]
-#[cfg(not(feature = "libav"))]
-#[should_panic(expected = "all concat helpers failed")]
-async fn test_concat_singleases_mkvmerge() {
-    setup_logging();
-    if env::var("CI").is_ok() {
-        panic!("all concat helpers failed");
-    }
-    let mpd_url = "https://dash.akamaized.net/fokus/adinsertion-samples/xlink/singleases.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
-    let out = tmpd.path().join("concat-singleases-mkvmerge.mp4");
-    DashDownloader::new(mpd_url)
-        .worst_quality()
-        .sandbox(true)
-        .with_concat_preference("mp4", "mkvmerge")
-        .minimum_period_duration(Duration::new(10, 0))
-        .download_to(&out).await
-        .unwrap();
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -257,7 +211,8 @@ async fn test_concat_singleases_mkvmerge() {
 async fn test_concat_heliocentrism_ffmpeg_mp4() {
     setup_logging();
     let mpd_url = "https://storage.googleapis.com/shaka-demo-assets/heliocentrism/heliocentrism.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("concat-helio-ffmpeg.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -280,15 +235,16 @@ async fn test_concat_heliocentrism_ffmpeg_mp4() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
+
 
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
 async fn test_concat_heliocentrism_ffmpegdemuxer_mp4() {
     setup_logging();
     let mpd_url = "https://storage.googleapis.com/shaka-demo-assets/heliocentrism/heliocentrism.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("concat-helio-ffmpeg-demuxer.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -311,8 +267,8 @@ async fn test_concat_heliocentrism_ffmpegdemuxer_mp4() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
+
 
 // If ffmpeg is used as a concat helper for mkv files that were muxed using mkvmerge (our default
 // muxer for that container format), we see concatenation errors. Using ffmpeg for both muxing and
@@ -322,7 +278,8 @@ async fn test_concat_heliocentrism_ffmpegdemuxer_mp4() {
 async fn test_concat_heliocentrism_ffmpeg_mkv() {
     setup_logging();
     let mpd_url = "https://storage.googleapis.com/shaka-demo-assets/heliocentrism/heliocentrism.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("concat-helio-ffmpeg.mkv");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -360,15 +317,16 @@ async fn test_concat_heliocentrism_ffmpeg_mkv() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
+
 
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
 async fn test_concat_heliocentrism_ffmpegdemuxer_mkv() {
     setup_logging();
     let mpd_url = "https://storage.googleapis.com/shaka-demo-assets/heliocentrism/heliocentrism.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("concat-helio-ffmpeg.mkv");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -407,8 +365,8 @@ async fn test_concat_heliocentrism_ffmpegdemuxer_mkv() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
+
 
 // 2025-06: mkvmerge fails to concatenate this stream with error
 //
@@ -423,7 +381,8 @@ async fn test_concat_heliocentrism_ffmpegdemuxer_mkv() {
 async fn test_concat_heliocentrism_mkvmerge_mp4() {
     setup_logging();
     let mpd_url = "https://storage.googleapis.com/shaka-demo-assets/heliocentrism/heliocentrism.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("concat-helio-mkvmerge.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -450,7 +409,6 @@ async fn test_concat_heliocentrism_mkvmerge_mp4() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -459,7 +417,8 @@ async fn test_concat_heliocentrism_mkvmerge_mp4() {
 async fn test_concat_heliocentrism_mkvmerge_mkv() {
     setup_logging();
     let mpd_url = "https://storage.googleapis.com/shaka-demo-assets/heliocentrism/heliocentrism.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("concat-helio-mkvmerge.mkv");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -487,7 +446,6 @@ async fn test_concat_heliocentrism_mkvmerge_mkv() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -496,7 +454,8 @@ async fn test_concat_heliocentrism_mkvmerge_mkv() {
 async fn test_concat_heliocentrism_p1p2() {
     setup_logging();
     let mpd_url = "https://storage.googleapis.com/shaka-demo-assets/heliocentrism/heliocentrism.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("concat-helio_p1p2.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -519,7 +478,6 @@ async fn test_concat_heliocentrism_p1p2() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -532,7 +490,8 @@ async fn test_concat_dashif_5bnomor2() {
     }
     // From https://testassets.dashif.org/#feature/details/586fb3879ae9045678eab587
     let mpd_url = "https://dash.akamaized.net/dash264/TestCases/5b/nomor/2.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("concat-5bnomor2.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -558,8 +517,8 @@ async fn test_concat_dashif_5bnomor2() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
+
 
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
@@ -570,7 +529,8 @@ async fn test_concat_axinom_multiperiod() {
     }
     // Keys obtained from https://github.com/Axinom/public-test-vectors/blob/master/TestVectors-v7-v8.md
     let mpd_url = "https://media.axprod.net/TestVectors/v7-MultiDRM-MultiKey-MultiPeriod/Manifest.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("concat-axinom-multiperiod.mp4");
     DashDownloader::new(mpd_url)
         .verbosity(2)
@@ -632,5 +592,5 @@ async fn test_concat_axinom_multiperiod() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
+
