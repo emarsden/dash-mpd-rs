@@ -29,7 +29,8 @@ async fn test_multiperiod_helio() {
     // "matroska,webm @ 0x5631d8198700] File ended prematurely" while concatenating, but the output
     // file is playable.
     let mpd_url = "https://storage.googleapis.com/shaka-demo-assets/heliocentrism/heliocentrism.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("heliocentrism-multiperiod.webm");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -45,7 +46,6 @@ async fn test_multiperiod_helio() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -57,7 +57,8 @@ async fn test_multiperiod_nomor5a_ffmpeg() {
     }
     // This manifest is a 92MB file with 2 periods, identical video resolution and codecs in the two periods.
     let mpd_url = "https://dash.akamaized.net/dash264/TestCases/5a/nomor/1.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("nomor.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -71,7 +72,6 @@ async fn test_multiperiod_nomor5a_ffmpeg() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -84,7 +84,8 @@ async fn test_multiperiod_nomor5b_ffmpeg() {
     // This manifest has 3 periods, with different resolutions. We will therefore save the media
     // content to three separate files.
     let mpd_url = "http://dash.edgesuite.net/dash264/TestCases/5b/1/manifest.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("multiperiod-5b.mp4");
     let p2 = tmpd.path().join("multiperiod-5b-p2.mp4");
     let p3 = tmpd.path().join("multiperiod-5b-p3.mp4");
@@ -100,8 +101,8 @@ async fn test_multiperiod_nomor5b_ffmpeg() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 3, "Expecting 3 output files, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
+
 
 #[tokio::test]
 async fn test_multiperiod_nomor5b_mkvmerge() {
@@ -112,7 +113,8 @@ async fn test_multiperiod_nomor5b_mkvmerge() {
     // This manifest has 3 periods, with different resolutions. We will therefore save the media
     // content to three separate files.
     let mpd_url = "http://dash.edgesuite.net/dash264/TestCases/5b/1/manifest.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("multiperiod-5b.mp4");
     let p2 = tmpd.path().join("multiperiod-5b-p2.mp4");
     let p3 = tmpd.path().join("multiperiod-5b-p3.mp4");
@@ -128,7 +130,6 @@ async fn test_multiperiod_nomor5b_mkvmerge() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 3, "Expecting 3 output files, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 #[tokio::test]
@@ -140,7 +141,8 @@ async fn test_multiperiod_withsubs_ffmpeg() {
     // This manifest has 2 periods, each containing audio, video and WVTT subtitle streams. The
     // periods should be concatenated into a single output file.
     let mpd_url = "http://media.axprod.net/TestVectors/v6-Clear/MultiPeriod_Manifest_1080p.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("multiperiod-withsubs.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -153,7 +155,6 @@ async fn test_multiperiod_withsubs_ffmpeg() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 #[tokio::test]
@@ -165,7 +166,8 @@ async fn test_multiperiod_withsubs_ffmpegdemuxer() {
     // This manifest has 2 periods, each containing audio, video and subtitle streams. The periods
     // should be concatenated into a single output file.
     let mpd_url = "http://media.axprod.net/TestVectors/v6-Clear/MultiPeriod_Manifest_1080p.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("multiperiod-withsubs.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -178,7 +180,6 @@ async fn test_multiperiod_withsubs_ffmpegdemuxer() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -190,7 +191,8 @@ async fn test_multiperiod_audio_ffmpeg() {
         return;
     }
     let mpd_url = "https://media.axprod.net/TestVectors/v7-Clear/Manifest_MultiPeriod_AudioOnly.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("multiperiod-audio.mp3");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -204,7 +206,6 @@ async fn test_multiperiod_audio_ffmpeg() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -215,7 +216,8 @@ async fn test_multiperiod_audio_ffmpegdemuxer() {
         return;
     }
     let mpd_url = "https://media.axprod.net/TestVectors/v7-Clear/Manifest_MultiPeriod_AudioOnly.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("multiperiod-audio.mp3");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -229,7 +231,6 @@ async fn test_multiperiod_audio_ffmpegdemuxer() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -243,7 +244,8 @@ async fn test_multiperiod_diffbase() {
         return;
     }
     let mpd_url = "https://dash.akamaized.net/dash264/TestCasesIOP33/multiplePeriods/3/manifest_multiple_Periods_Content_Offering_CDN.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("multiperiod-diffbase.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -257,7 +259,6 @@ async fn test_multiperiod_diffbase() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -274,7 +275,8 @@ async fn test_multiperiod_witha_withouta_ffmpegfilter() {
     // There is a first period of duration 20s, then a second period that resolves to zero, the a
     // third period of duration 20s.
     let mpd_url = "http://dash.edgesuite.net/fokus/adinsertion-samples/xlink/twoperiods.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("twoperiods.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -300,7 +302,6 @@ async fn test_multiperiod_witha_withouta_ffmpegfilter() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -312,7 +313,8 @@ async fn test_multiperiod_witha_withouta_ffmpegdemuxer() {
         return;
     }
     let mpd_url = "http://dash.edgesuite.net/fokus/adinsertion-samples/xlink/twoperiods.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("twoperiods.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -338,8 +340,8 @@ async fn test_multiperiod_witha_withouta_ffmpegdemuxer() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
+
 
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
@@ -349,7 +351,8 @@ async fn test_multiperiod_witha_withouta_witha() {
         return;
     }
     let mpd_url = "http://dash.edgesuite.net/fokus/adinsertion-samples/xlink/threeperiods.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("threeperiods.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -375,6 +378,5 @@ async fn test_multiperiod_witha_withouta_witha() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
