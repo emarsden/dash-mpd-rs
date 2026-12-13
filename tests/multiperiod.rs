@@ -132,6 +132,7 @@ async fn test_multiperiod_nomor5b_mkvmerge() {
     assert_eq!(count, 3, "Expecting 3 output files, got {count}");
 }
 
+
 #[tokio::test]
 async fn test_multiperiod_withsubs_ffmpeg() {
     setup_logging();
@@ -265,6 +266,7 @@ async fn test_multiperiod_diffbase() {
 
 // This manifest contains two periods that are tricky to merge: the first period has audio and video
 // whereas the second period has video but not audio.
+#[ignore] // Disabled 202612 because the Fraunhofer resources linked to are dead.
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
 async fn test_multiperiod_witha_withouta_ffmpegfilter() {
@@ -305,6 +307,7 @@ async fn test_multiperiod_witha_withouta_ffmpegfilter() {
 }
 
 
+#[ignore]
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
 async fn test_multiperiod_witha_withouta_ffmpegdemuxer() {
@@ -343,6 +346,7 @@ async fn test_multiperiod_witha_withouta_ffmpegdemuxer() {
 }
 
 
+#[ignore]
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
 async fn test_multiperiod_witha_withouta_witha() {
