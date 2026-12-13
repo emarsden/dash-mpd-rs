@@ -34,14 +34,21 @@ jobs:
            fetch-depth: 0
       - uses: actions-rust-lang/setup-rust-toolchain@v1
 
-      - name: Install ffmpeg + GPAC + mediainfo
+      - name: Install ffmpeg + mediainfo + mkvmerge
         run: |
           sudo apt-get update
-          sudo apt-get -y install ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev gpac mediainfo 
+          sudo apt-get -y install ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev mediainfo mkvtoolnix
           MP4Box -version
 
-      - name: Install mkvmerge
-        run: sudo apt install mkvtoolnix
+      # Not packaged for Ubuntu; the project builds at
+      # https://gpac.io/downloads/gpac-nightly-builds/
+      # don't install on the GH runners, so we build MP4Box from source.
+      - name: Build and install GPAC/MP4Box
+        run: |
+          git clone --depth 1 https://github.com/gpac/gpac.git
+          cd gpac && ./configure --static-bin
+          make -j 3
+          sudo mv bin/gcc/MP4Box /usr/local/bin
 
       - name: Install Bento4 mp4decrypt
         run: |
