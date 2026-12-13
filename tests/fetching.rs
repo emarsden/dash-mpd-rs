@@ -7,6 +7,7 @@
 // Testing resources:
 //
 //   https://testassets.dashif.org/#testvector/list
+//   https://reference.dashif.org/dash.js/nightly/samples/index.html
 //   https://dash.itec.aau.at/dash-dataset/
 //   https://github.com/streamlink/streamlink/tree/master/tests/resources/dash
 //   https://github.com/gpac/gpac/wiki/DASH-Sequences
@@ -15,6 +16,8 @@
 //   https://github.com/MPEGGroup/DASHSchema/tree/6th-Ed/tests
 //   https://rdmedia.bbc.co.uk/
 //   https://hbbtv-testing.virt.ch.bbc.co.uk/streams/
+//   https://github.com/cta-wave/Test-Content/blob/master/database.json
+
 
 pub mod common;
 use std::fs;
@@ -23,7 +26,7 @@ use std::process::Command;
 use ffprobe::ffprobe;
 use file_format::FileFormat;
 use dash_mpd::DashDownloader;
-use common::{check_file_size_approx, check_media_duration, setup_logging};
+use common::{check_file_size_approx, check_media_duration, check_media_duration_threshold, setup_logging};
 
 
 #[tokio::test]
@@ -65,7 +68,9 @@ async fn test_dl_mp4() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
+    if !env::var("TEST_PERSIST_FILES").is_ok() {
+        let _ = fs::remove_dir_all(tmpd);
+    }
 }
 
 #[tokio::test]
@@ -493,6 +498,45 @@ async fn test_dl_hvc1() {
 
 #[tokio::test]
 #[cfg(not(feature = "libav"))]
+async fn test_dl_hevc_abr() {
+    setup_logging();
+    if env::var("CI").is_ok() {
+        return;
+    }
+    let mpd_url = "https://www.hevcjs.dev/demo/streams/dash_abr/manifest.mpd";
+    let tmpd = tempfile::tempdir().unwrap();
+    let out = tmpd.path().join("hevc-abr.mp4");
+    DashDownloader::new(mpd_url)
+        .worst_quality()
+        .sandbox(true)
+        .content_type_checks(false)
+        .verbosity(2)
+        .download_to(&out).await
+        .unwrap();
+    check_file_size_approx(&out, 3_482_004);
+    let meta = ffprobe(out).unwrap();
+    assert_eq!(meta.streams.len(), 2);
+    let video = meta.streams.iter()
+        .find(|s| s.codec_type.eq(&Some(String::from("video"))))
+        .expect("finding video stream");
+    assert_eq!(video.codec_name, Some(String::from("hevc")));
+    assert_eq!(video.width, Some(848));
+    let audio = meta.streams.iter()
+        .find(|s| s.codec_type.eq(&Some(String::from("audio"))))
+        .expect("finding audio stream");
+    assert_eq!(audio.codec_name, Some(String::from("aac")));
+    assert!(audio.width.is_none());
+    let entries = fs::read_dir(tmpd.path()).unwrap();
+    let count = entries.count();
+    assert_eq!(count, 1, "Expecting a single output file, got {count}");
+    if !env::var("TEST_PERSIST_FILES").is_ok() {
+        let _ = fs::remove_dir_all(tmpd);
+    }
+}
+
+
+#[tokio::test]
+#[cfg(not(feature = "libav"))]
 async fn test_dl_vp9_uhd() {
     setup_logging();
     if env::var("CI").is_ok() {
@@ -567,6 +611,45 @@ async fn test_dl_vvc() {
         let _ = fs::remove_dir_all(tmpd);
     }
 }
+
+
+#[tokio::test]
+#[cfg(not(feature = "libav"))]
+async fn test_dl_vvc_dsi() {
+    setup_logging();
+    if env::var("CI").is_ok() {
+        return;
+    }
+    let mpd_url = "https://dash.akamaized.net/dsi/vvc_caminandes/manifest.mpd";
+    let tmpd = tempfile::tempdir().unwrap();
+    let out = tmpd.path().join("vvc-caminandes.mkv");
+    DashDownloader::new(mpd_url)
+        .worst_quality()
+        .without_content_type_checks()
+        .verbosity(2)
+        .download_to(&out).await
+        .unwrap();
+    check_file_size_approx(&out, 936_832);
+    check_media_duration_threshold(&out, 55.31, 0.1);
+    // Note: ffprobe is not able to read metainformation on the video (it panics)
+
+    let meta = revelo::Metadata::from_file(out.to_str().unwrap()).unwrap();
+    for (k, v) in meta.video() {
+        println!("vvc: {k} -> {v}");
+    }
+    let kv = meta.video().find(|kv| kv.0.eq("Width")).unwrap();
+    assert_eq!(1920, kv.1.parse::<u64>().unwrap());
+    let kv = meta.video().find(|kv| kv.0.eq("CodecID")).unwrap();
+    assert!(kv.1.eq("V_QUICKTIME"));
+
+    let entries = fs::read_dir(tmpd.path()).unwrap();
+    let count = entries.count();
+    assert_eq!(count, 1, "Expecting a single output file, got {count}");
+    if !env::var("TEST_PERSIST_FILES").is_ok() {
+        let _ = fs::remove_dir_all(tmpd);
+    }
+}
+
 
 
 // MPEG2 TS codec (mostly historical interest).
@@ -773,6 +856,36 @@ async fn test_dl_segment_list() {
     if !env::var("TEST_PERSIST_FILES").is_ok() {
         let _ = fs::remove_dir_all(tmpd);
     }
+}
+
+
+#[tokio::test]
+#[cfg(not(feature = "libav"))]
+async fn test_dl_segment_url() {
+    setup_logging();
+    if env::var("CI").is_ok() {
+        return;
+    }
+    let mpd_url = "https://dash.akamaized.net/akamai/test/mpdGenerator-15s.mpd";
+    let tmpd = tempfile::tempdir().unwrap();
+    let out = tmpd.path().join("akamai-segmenturl.mp4");
+    DashDownloader::new(mpd_url)
+        .worst_quality()
+        .with_muxer_preference("mp4", "mp4box")
+        .download_to(&out).await
+        .unwrap();
+    check_file_size_approx(&out, 107_294_991);
+    let format = FileFormat::from_file(&out).unwrap();
+    assert_eq!(format, FileFormat::Mpeg4Part14Video);
+    let meta = ffprobe(&out).unwrap();
+    let audio = meta.streams.iter()
+        .find(|s| s.codec_type.eq(&Some(String::from("audio"))))
+        .expect("finding audio stream");
+    assert_eq!(audio.codec_name, Some(String::from("aac")));
+    check_media_duration(&out, 5248.96);
+    let entries = fs::read_dir(tmpd.path()).unwrap();
+    let count = entries.count();
+    assert_eq!(count, 1, "Expecting a single output file, got {count}");
 }
 
 
