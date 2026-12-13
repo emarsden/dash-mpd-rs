@@ -29,7 +29,8 @@ async fn test_dl_dynamic_stream() {
         return;
     }
     let mpd_url = "https://livesim2.dashif.org/livesim2/segtimeline_1/testpic_2s/Manifest.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-manifest.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -49,7 +50,6 @@ async fn test_dl_dynamic_stream() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 // A second dynamic (live) stream to test.
@@ -60,7 +60,8 @@ async fn test_dl_dynamic_vos360() {
         return;
     }
     let mpd_url = "https://cdn-vos-ppp-01.vos360.video/Content/DASH_DASHCLEAR2/Live/channel(PPP-LL-2DASH)/master.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-vos360.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -80,7 +81,6 @@ async fn test_dl_dynamic_vos360() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 // A third dynamic (live) stream to test. Disabled because the received content length is unreliable.
@@ -92,7 +92,8 @@ async fn test_dl_dynamic_5cents() {
         return;
     }
     let mpd_url = "https://wj78dp5elq5r-hls-live.5centscdn.com/72_push_4276_001/streamtester/manifest.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-5cents.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -113,7 +114,6 @@ async fn test_dl_dynamic_5cents() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -123,7 +123,8 @@ async fn test_dl_dynamic_5cents() {
 async fn test_dl_dynamic_forced_duration() {
     setup_logging();
     let mpd_url = "https://livesim2.dashif.org/livesim2/ato_inf/testpic_2s/Manifest.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-6s.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -148,7 +149,6 @@ async fn test_dl_dynamic_forced_duration() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -159,7 +159,8 @@ async fn test_dl_lowlatency_forced_duration() {
         return;
     }
     let mpd_url = "https://akamaibroadcasteruseast.akamaized.net/cmaf/live/657078/akasource/out.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-11s-ll.mp4");
     DashDownloader::new(mpd_url)
         .worst_quality()
@@ -182,7 +183,6 @@ async fn test_dl_lowlatency_forced_duration() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -196,7 +196,8 @@ async fn test_dl_bbcws_dynamic() {
         return;
     }
     let mpd_url = "http://a.files.bbci.co.uk/ms6/live/3441A116-B12E-4D2F-ACA8-C1984642FA4B/audio/simulcast/dash/nonuk/pc_hd_abr_v2/ak/bbc_world_service.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-bbcws.mp4");
     let client = reqwest::Client::builder()
         .user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.10 Safari/605.1.1")
@@ -222,7 +223,6 @@ async fn test_dl_bbcws_dynamic() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -234,7 +234,8 @@ async fn test_dl_ustreaming_lldynamic() {
         return;
     }
     let mpd_url = "https://demo.unified-streaming.com/k8s/low-latency/stable/channel1/channel1.isml/.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-ll-ustreaming.mp4");
     let client = reqwest::Client::builder()
         .build()
@@ -264,10 +265,11 @@ async fn test_dl_ustreaming_lldynamic() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
+// This stream seems dead as of 202612
+#[ignore]
 #[tokio::test]
 async fn test_dl_ustreaming_testimg() {
     setup_logging();
@@ -275,7 +277,8 @@ async fn test_dl_ustreaming_testimg() {
         return;
     }
     let mpd_url = "https://demo.unified-streaming.com/k8s/live/scte35.isml/.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-ll-testimage.mp4");
     let client = reqwest::Client::builder()
         .build()
@@ -302,7 +305,6 @@ async fn test_dl_ustreaming_testimg() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -315,7 +317,8 @@ async fn test_dl_broadpeak_cycling() {
         return;
     }
     let mpd_url = "https://origin.broadpeak.io/bpk-tv/cycling/default/index.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-broadpeak.mp4");
     let client = reqwest::Client::builder()
         .build()
@@ -345,7 +348,6 @@ async fn test_dl_broadpeak_cycling() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -356,7 +358,8 @@ async fn test_dl_broadpeak_lowlat() {
         return;
     }
     let mpd_url = "https://explo.broadpeak.tv:8343/bpk-tv/spring/lowlat/index_timeline.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-broadpeak-lowlat.mp4");
     let client = reqwest::Client::builder()
         .build()
@@ -384,7 +387,6 @@ async fn test_dl_broadpeak_lowlat() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
@@ -398,7 +400,8 @@ async fn test_dl_livesim_start_stop() {
         return;
     }
     let mpd_url = "https://livesim.dashif.org/livesim2/start_1784463843/stop_1784463871/scte35_2/WAVE/vectors/cfhd_sets/12.5_25_50/t1/2022-10-17/stream.mpd";
-    let tmpd = tempfile::tempdir().unwrap();
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
     let out = tmpd.path().join("dynamic-livesim2-start-stop.mp4");
     let client = reqwest::Client::builder()
         .build()
@@ -421,7 +424,6 @@ async fn test_dl_livesim_start_stop() {
     let entries = fs::read_dir(tmpd.path()).unwrap();
     let count = entries.count();
     assert_eq!(count, 1, "Expecting a single output file, got {count}");
-    let _ = fs::remove_dir_all(tmpd);
 }
 
 
