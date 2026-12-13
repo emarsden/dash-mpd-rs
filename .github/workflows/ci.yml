@@ -38,7 +38,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get -y install ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev mediainfo mkvtoolnix
-          MP4Box -version
 
       # Not packaged for Ubuntu; the project builds at
       # https://gpac.io/downloads/gpac-nightly-builds/
@@ -49,6 +48,7 @@ jobs:
           cd gpac && ./configure --static-bin
           make -j 3
           sudo mv bin/gcc/MP4Box /usr/local/bin
+          MP4Box -version
 
       - name: Install Bento4 mp4decrypt
         run: |
@@ -61,6 +61,7 @@ jobs:
           wget -q -O /tmp/shaka-packager https://github.com/shaka-project/shaka-packager/releases/latest/download/packager-linux-x64
           mv /tmp/shaka-packager /usr/local/bin
           chmod +x /usr/local/bin/shaka-packager
+          shaka-packager --version
 
       - name: Install xsltproc + protoc
         run: sudo apt-get -y install xsltproc protobuf-compiler cmake libxml2-utils
