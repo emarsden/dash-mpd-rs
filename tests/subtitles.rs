@@ -628,6 +628,9 @@ async fn test_subtitles_hbbtv_dillama_subob() {
 // We check that the captions can be extracted using ffmpeg and contain the expected text. Note that
 // the ffmpeg extraction is including font and styling information in the srt file, which is
 // non-standard but is supported by some players.
+//
+// For test purposes, reference CEA-608 conformance material is downloadable from
+//   https://github.com/dheitmueller/cea608-conformance-suite/
 #[tokio::test]
 async fn test_subtitles_cea608() {
     setup_logging();
@@ -655,7 +658,6 @@ async fn test_subtitles_cea608() {
                "-y",  // overwrite output file if it exists
                "-nostdin",
                "-f", "lavfi",
-               "-sub_charenc", "UTF-8",
                "-i", &format!("movie={}[out+subcc]", &out_path.to_string_lossy()),
                "-map", "0:s:0",
                "-c:s", "srt",
@@ -677,8 +679,6 @@ async fn test_subtitles_cea608() {
         let _ = fs::remove_file(&caption_path);
     }
 }
-
-
 
 
 
