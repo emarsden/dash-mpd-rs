@@ -135,25 +135,25 @@ async fn test_xlink_retrieval() -> Result<()> {
         id: Some("rr1".to_string()),
         width: Some(600),
         height: Some(400),
-        SegmentList: Some(make_segment_list(vec!("/media/f2.mp4", "/media/f3.mp4"))),
+        SegmentList: Some(make_segment_list(vec!["/media/f2.mp4", "/media/f3.mp4"])),
         ..Default::default()
     };
     let adapt1 = AdaptationSet {
         id: Some("1".to_string()),
         contentType: Some("video".to_string()),
-        representations: vec!(rep1),
+        representations: vec![rep1],
         ..Default::default()
     };
     let adapt2 = AdaptationSet {
         id: Some("2".to_string()),
         contentType: Some("video".to_string()),
-        representations: vec!(rep2),
+        representations: vec![rep2],
         ..Default::default()
     };
     let period1 = Period {
         id: Some("1".to_string()),
         duration: Some(Duration::new(5, 0)),
-        adaptations: vec!(adapt1.clone()),
+        adaptations: vec![adapt1.clone()],
         ..Default::default()
     };
     // This is a remote XLinked Period that resolves into two Periods.
@@ -173,20 +173,20 @@ async fn test_xlink_retrieval() -> Result<()> {
     let remote_period1 = Period {
         id: Some("r1".to_string()),
         duration: Some(Duration::new(5, 0)),
-        adaptations: vec!(adapt1),
+        adaptations: vec![adapt1],
         ..Default::default()
     };
     let remote_period2 = Period {
         id: Some("r2".to_string()),
         duration: Some(Duration::new(5, 0)),
-        adaptations: vec!(adapt2),
+        adaptations: vec![adapt2],
         ..Default::default()
     };
     let mpd = MPD {
         xmlns: Some("urn:mpeg:dash:schema:mpd:2011".to_string()),
         mpdtype: Some("static".to_string()),
         xlink: Some("http://www.w3.org/1999/xlink".to_string()),
-        periods: vec!(period1, period2, period3),
+        periods: vec![period1, period2, period3],
         ..Default::default()
     };
     let xml = mpd.to_string();
@@ -318,7 +318,7 @@ async fn test_xlink_errors() -> Result<()> {
         xmlns: Some("urn:mpeg:dash:schema:mpd:2011".to_string()),
         mpdtype: Some("static".to_string()),
         xlink: Some("http://www.w3.org/1999/xlink".to_string()),
-        periods: vec!(period1),
+        periods: vec![period1],
         ..Default::default()
     };
     let xml = mpd.to_string();

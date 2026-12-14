@@ -635,11 +635,10 @@ async fn test_subtitles_cea608() {
         return;
     }
     let mpd = "https://livesim2.dashif.org/vod/testpic_2s/cea608.mpd";
-    let out_path = env::temp_dir().join("subs-cea608.mp4");
-    if out_path.exists() {
-        let _ = fs::remove_file(&out_path);
-    }
-    let caption_path = env::temp_dir().join("subs-cea608-extracted.srt");
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out_path = tmpd.path().join("subs-cea608.mp4");
+    let caption_path = tmpd.path().join("subs-cea608-extracted.srt");
     DashDownloader::new(mpd)
         .fetch_audio(false)
         .fetch_video(true)

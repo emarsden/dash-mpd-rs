@@ -96,20 +96,20 @@ async fn test_preference_ranking() -> Result<()> {
     let adap = AdaptationSet {
         id: Some("1".to_string()),
         contentType: Some("video".to_string()),
-        representations: vec!(rep1, rep2, rep3),
+        representations: vec![rep1, rep2, rep3],
         ..Default::default()
     };
     let period = Period {
         id: Some("p1".to_string()),
         duration: Some(Duration::new(5, 0)),
-        adaptations: vec!(adap),
+        adaptations: vec![adap],
         ..Default::default()
     };
     let mpd = MPD {
         xmlns: Some("urn:mpeg:dash:schema:mpd:2011".to_string()),
         mpdtype: Some("static".to_string()),
         xlink: Some("http://www.w3.org/1999/xlink".to_string()),
-        periods: vec!(period),
+        periods: vec![period],
         ..Default::default()
     };
     let xml = mpd.to_string();

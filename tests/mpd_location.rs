@@ -55,27 +55,27 @@ async fn test_mpd_location() -> Result<()> {
     let adap = AdaptationSet {
         id: Some("1".to_string()),
         contentType: Some("video".to_string()),
-        representations: vec!(rep1),
+        representations: vec![rep1],
         ..Default::default()
     };
     let period = Period {
         id: Some("p1".to_string()),
         duration: Some(Duration::new(5, 0)),
-        adaptations: vec!(adap),
+        adaptations: vec![adap],
         ..Default::default()
     };
     let elsewhere = Location { url: "http://localhost:6667/relocated.mpd".to_string() };
     let orig_mpd = MPD {
         xmlns: Some("urn:mpeg:dash:schema:mpd:2011".to_string()),
         mpdtype: Some("static".to_string()),
-        locations: vec!(elsewhere),
-        periods: vec!(),
+        locations: vec![elsewhere],
+        periods: vec![],
         ..Default::default()
     };
     let relocated_mpd = MPD {
         xmlns: Some("urn:mpeg:dash:schema:mpd:2011".to_string()),
         mpdtype: Some("static".to_string()),
-        periods: vec!(period),
+        periods: vec![period],
         ..Default::default()
     };
     let xml1 = orig_mpd.to_string();

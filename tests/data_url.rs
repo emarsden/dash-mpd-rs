@@ -139,7 +139,7 @@ async fn test_data_url() -> Result<()> {
     };
     let segment_list = SegmentList {
         Initialization: Some(initialization),
-        segment_urls: vec!(seg1, seg2),
+        segment_urls: vec![seg1, seg2],
         ..Default::default()
     };
     let rep1 = Representation {
@@ -153,19 +153,19 @@ async fn test_data_url() -> Result<()> {
     let adap = AdaptationSet {
         id: Some("1".to_string()),
         contentType: Some("video".to_string()),
-        representations: vec!(rep1),
+        representations: vec![rep1],
         ..Default::default()
     };
     let period = Period {
         id: Some("p1".to_string()),
         duration: Some(Duration::new(15, 0)),
-        adaptations: vec!(adap),
+        adaptations: vec![adap],
         ..Default::default()
     };
     let mpd = MPD {
         xmlns: Some("urn:mpeg:dash:schema:mpd:2011".to_string()),
         mpdtype: Some("static".to_string()),
-        periods: vec!(period),
+        periods: vec![period],
         ..Default::default()
     };
     let xml = mpd.to_string();
