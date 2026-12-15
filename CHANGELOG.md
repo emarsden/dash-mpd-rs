@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.21.1] - Unreleased
+
+- Add experimental support for using the xmloom crate for XSLT processing, instead of the xsltproc
+  commandline application. This crate provides XSLT v3.0 support, instead of the v1.0 support in
+  xsltproc.
+
+
+
+
 ## [0.21.0] - 2026-10-04
 
 - Major change: the structure definitions for serialization and deserialization of the XML MPD

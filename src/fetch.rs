@@ -2019,13 +2019,15 @@ fn skip_xml_preamble(input: &str) -> &str {
     input
 }
 
+#[allow(unreachable_code, dead_code)]
 async fn apply_xslt_stylesheets(
     downloader: &DashDownloader,
     xot: &mut Xot,
     doc: xot::Node) -> Result<String, DashMpdError> {
     #[cfg(feature = "xee-xslt")]
     return apply_xslt_stylesheets_xee(downloader, xot, doc).await;
-    #[cfg(not(feature = "xee-xslt"))]
+    #[cfg(feature = "xmloom-xslt")]
+    return apply_xslt_stylesheets_xmloom(downloader, xot, doc).await;
     return apply_xslt_stylesheets_xsltproc(downloader, xot, doc).await;
 }
 
@@ -2073,6 +2075,9 @@ async fn apply_xslt_stylesheets_xsltproc(
 // Try to use the xee crate functionality for XSLT processing. We need an alternative utility
 // function to evaluate that accepts a full XSLT stylehseet, rather than only the XML for a
 // transform.
+//
+// Possible alternative crates for XSLT 3.0 (some videcoded): https://crates.io/crates/weft-xml,
+// https://crates.io/crates/xrust, https://crates.io/crates/xmloom, https://crates.io/crates/oxixml-xslt
 #[allow(dead_code)]
 #[cfg(feature = "xee-xslt")]
 async fn apply_xslt_stylesheets_xee(
@@ -2102,6 +2107,43 @@ async fn apply_xslt_stylesheets_xee(
             }
         }
         xml = f;
+    }
+    Ok(xml)
+}
+
+// Implement XSLT processing using the pure Rust xmloom crate.
+//
+//   https://github.com/Huckcity/xmloom/
+//
+// Test: cargo test --features xmloom-xslt --test xslt
+#[allow(dead_code)]
+#[cfg(feature = "xmloom-xslt")]
+async fn apply_xslt_stylesheets_xmloom(
+    downloader: &DashDownloader,
+    xot: &mut Xot,
+    doc: xot::Node) -> Result<String, DashMpdError>
+{
+    use xmloom::xslt;
+    use xmloom::xdm::item::Item;
+    use xmloom::xml::parser::parse_str;
+    
+    let mut xml = xot.to_string(doc)
+        .map_err(|e| parse_error("serializing rewritten manifest", e))?;
+    for ss in &downloader.xslt_stylesheets {
+        if downloader.verbosity > 0 {
+            info!("  Applying XSLT stylesheet {} with xmloom", ss.display());
+        }
+        let xslt = fs::read_to_string(ss).await
+            .map_err(|_| DashMpdError::Other(String::from("reading XSLT stylesheet")))?;
+        let compiled_stylesheet = xslt::compile_stylesheet(&xslt, &xslt::CompileOptions::default())
+            .map_err(|_| DashMpdError::Other(String::from("compiling XSLT stylesheet")))?;
+        let mut transformer = xslt::Transform::new(compiled_stylesheet);
+        // need to use xml string here
+        transformer.source = Some(Item::Node(parse_str(&xml).unwrap().root()));
+        xml = transformer.run()
+            .map_err(|_| DashMpdError::Other(String::from("running XSLT stylesheet")))?
+            .serialize()
+            .map_err(|_| DashMpdError::Other(String::from("serializing XSLT output")))?;
     }
     Ok(xml)
 }

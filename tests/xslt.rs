@@ -138,7 +138,9 @@ async fn test_xslt_drop_audio() {
         return;
     }
     let mpd_url = "http://dash.edgesuite.net/envivio/dashpr/clear/Manifest.mpd";
-    let out = env::temp_dir().join("envivio-dropped-audio.mp4");
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out = tmpd.path().join("envivio-dropped-audio.mp4");
     let mut xslt = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     xslt.push("tests");
     xslt.push("fixtures");
@@ -159,6 +161,9 @@ async fn test_xslt_drop_audio() {
     assert_eq!(video.codec_type, Some(String::from("video")));
     assert_eq!(video.codec_name, Some(String::from("h264")));
     assert_eq!(video.width, Some(320));
+    let entries = fs::read_dir(tmpd.path()).unwrap();
+    let count = entries.count();
+    assert_eq!(count, 1, "Expecting a single output file, got {count}");
 }
 
 
@@ -171,7 +176,9 @@ async fn test_xslt_rick() {
         return;
     }
     let mpd_url = "https://dash.akamaized.net/dash264/TestCases/4b/qualcomm/1/ED_OnDemand_5SecSeg_Subtitles.mpd";
-    let out = env::temp_dir().join("ricked.mp4");
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out = tmpd.path().join("ricked.mp4");
     let mut xslt = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     xslt.push("tests");
     xslt.push("fixtures");
@@ -197,6 +204,9 @@ async fn test_xslt_rick() {
     assert_eq!(video.codec_type, Some(String::from("video")));
     assert_eq!(video.codec_name, Some(String::from("h264")));
     assert_eq!(video.width, Some(320));
+    let entries = fs::read_dir(tmpd.path()).unwrap();
+    let count = entries.count();
+    assert_eq!(count, 1, "Expecting a single output file, got {count}");
 }
 
 
@@ -207,7 +217,9 @@ async fn test_xslt_multiple_stylesheets() {
         return;
     }
     let mpd_url = "http://dash.edgesuite.net/envivio/dashpr/clear/Manifest.mpd";
-    let out = env::temp_dir().join("ricked-cleaned.mp4");
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out = tmpd.path().join("ricked-cleaned.mp4");
     let mut xslt_rick = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     xslt_rick.push("tests");
     xslt_rick.push("fixtures");
@@ -233,15 +245,20 @@ async fn test_xslt_multiple_stylesheets() {
     assert_eq!(video.codec_type, Some(String::from("video")));
     assert_eq!(video.codec_name, Some(String::from("h264")));
     assert_eq!(video.width, Some(320));
+    let entries = fs::read_dir(tmpd.path()).unwrap();
+    let count = entries.count();
+    assert_eq!(count, 1, "Expecting a single output file, got {count}");
 }
 
 
 // Note that the error message is structured differently on Unix and Microsoft Windows platforms.
 #[tokio::test]
-#[should_panic(expected = "xsltproc returned exit")]
+#[should_panic]
 async fn test_xslt_stylesheet_error() {
     let mpd_url = "https://dash.akamaized.net/akamai/test/index3-original.mpd";
-    let out = env::temp_dir().join("unexist.mp4");
+    let mut tmpd = tempfile::tempdir().unwrap();
+    tmpd.disable_cleanup(env::var("TEST_PERSIST_FILES").is_ok());
+    let out = tmpd.path().join("unexist.mp4");
     let mut xslt = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     xslt.push("tests");
     xslt.push("fixtures");
