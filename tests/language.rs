@@ -128,7 +128,7 @@ async fn test_subtitle_lang_stpp_im1t() {
     assert_eq!(audio.codec_name, Some(String::from("aac")));
     let tags = audio.tags.as_ref().unwrap();
     assert_eq!(tags.language, Some(String::from("fra")));
-    let meta = revelo::Metadata::from_file(&outpath.to_str().unwrap()).unwrap();
+    let meta = revelo::Metadata::from_file(outpath.to_str().unwrap()).unwrap();
     if let Some((_, lang)) = meta.audio().find(|md| md.0.eq("Language")) {
         assert!(lang.eq("fr"));
     }

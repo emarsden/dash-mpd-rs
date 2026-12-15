@@ -234,7 +234,7 @@ async fn test_subtitles_stpp() {
         .download_to(&outpath).await
         .unwrap();
     assert!(fs::metadata(&outpath).is_ok());
-    assert!(fs::metadata(&subpath).is_ok());
+    assert!(fs::metadata(subpath).is_ok());
     let format = FileFormat::from_file(subpath).unwrap();
     assert_eq!(format, FileFormat::TimedTextMarkupLanguage);
     let ttml = fs::read_to_string(subpath).unwrap();
@@ -658,7 +658,7 @@ async fn test_subtitles_cea608() {
                "-y",  // overwrite output file if it exists
                "-nostdin",
                "-f", "lavfi",
-               "-i", &format!("movie={}[out+subcc]", &out_path.to_string_lossy()),
+               "-i", &format!("movie={}[out+subcc]", out_path.to_string_lossy()),
                "-map", "0:s:0",
                "-c:s", "srt",
                &caption_path.to_string_lossy()])
